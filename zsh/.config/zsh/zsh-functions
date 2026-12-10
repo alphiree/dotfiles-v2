@@ -1,0 +1,21 @@
+# Function to source files if they exist
+function zsh_add_file() {
+    [ -f "$ZDOTDIR/$1" ] && source "$ZDOTDIR/$1"
+}
+
+function zsh_add_plugin() {
+    local plugin_repo="$1"
+    local plugin_name="${plugin_repo##*/}"
+
+    if [ -d "$ZDOTDIR/plugins/$plugin_name" ]; then
+        # For plugins
+        zsh_add_file "plugins/$plugin_name/$plugin_name.plugin.zsh" || \
+        zsh_add_file "plugins/$plugin_name/$plugin_name.zsh"
+    else
+        if command -v git >/dev/null 2>&1; then
+            git clone --depth 1 "https://github.com/$plugin_repo.git" "$ZDOTDIR/plugins/$plugin_name" >/dev/null 2>&1 || return 1
+            zsh_add_file "plugins/$plugin_name/$plugin_name.plugin.zsh" || \
+            zsh_add_file "plugins/$plugin_name/$plugin_name.zsh"
+        fi
+    fi
+}

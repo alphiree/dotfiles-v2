@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Turn off KDE Wayland displays while keeping the computer awake.
+set -euo pipefail
+
+if [[ ${XDG_SESSION_TYPE:-} != wayland ]]; then
+    printf 'This script requires a KDE Wayland session.\n' >&2
+    exit 1
+fi
+
+for command in kscreen-doctor systemd-inhibit; do
+    if ! command -v "$command" >/dev/null 2>&1; then
+        printf 'Required command not found: %s\n' "$command" >&2
+        exit 1
+    fi
+done
+
+if [[ ! -t 0 ]]; then
+    printf 'Run this script from an interactive terminal.\n' >&2
+    exit 1
+fi
+
+exec systemd-inhibit --what=sleep:idle --mode=block \
+    --who=blackscreen --why='Keep processes running with the display off' \
+    bash -c '
+        trap "kscreen-doctor --dpms on >/dev/null 2>&1" EXIT
+        trap "exit 130" INT
+        trap "exit 143" TERM
+
+        printf "Press a key to wake the display, then another if needed to exit. Ctrl+C also exits.\n"
+        kscreen-doctor --dpms off || exit "$?"
+        IFS= read -rsn1
+    '

@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up data to the external drive (skips quietly when it is not plugged in)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/backup --if-present

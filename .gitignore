@@ -1,0 +1,7 @@
+*.DS_Store
+__pycache__/
+node_modules/
+
+# Machine-specific files inside linked folders
+nvim/.config/nvim/lua/core/local.lua
+pi/.pi/agent/extensions/voice-dictation/config.json

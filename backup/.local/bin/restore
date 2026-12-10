@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# restore <group>...: shortcut for `backup restore <group>...`
+#   restore --drive MYDISK zen   restores from another drive
+opts=()
+while [[ "${1:-}" == --drive ]]; do opts+=("$1" "${2:?--drive needs a label}"); shift 2; done
+exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/backup" "${opts[@]}" restore "$@"

@@ -1,0 +1,32 @@
+{
+  "subagents": {
+    "defaultModel": "inherit",
+    "modelScope": {
+      "enforce": true,
+      "strict": true,
+      "agents": {
+        "planner": { "allow": ["deepseek/deepseek-v4-pro"] },
+        "reviewer": { "allow": ["deepseek/deepseek-v4-pro"] },
+        "scout": { "allow": ["deepseek/deepseek-flash"] },
+        "researcher": { "allow": ["deepseek/deepseek-flash"] },
+        "worker": { "allow": ["deepseek/deepseek-flash"] }
+      }
+    },
+    "agentOverrides": {
+      "planner": { "model": "deepseek/deepseek-v4-pro", "thinking": "max" },
+      "reviewer": { "model": "deepseek/deepseek-v4-pro", "thinking": "high" },
+      "scout": { "model": "deepseek/deepseek-flash", "thinking": "low" },
+      "researcher": { "model": "deepseek/deepseek-flash", "thinking": "high" },
+      "worker": { "model": "deepseek/deepseek-flash", "thinking": "high" },
+      "delegate": { "inheritGlobalContext": true },
+      "oracle": { "inheritGlobalContext": true, "thinking": false },
+      "evidence-auditor": { "disabled": true },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
+    }
+  }
+}

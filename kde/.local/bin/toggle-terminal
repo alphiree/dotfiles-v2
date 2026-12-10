@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+#
+# toggle-terminal.sh
+#   – On Wayland: toggle (minimize/restore) Ghostty via kdotool
+#       - For arch-linux: make sure to install `yay` first then install kdotool
+#       - yay -S kdotool
+#   – On X11:     toggle (minimize/restore) Ghostty via xdotool + xprop
+
+# ──── Configuration ────────────────────────────────────────────────────────────
+
+# GHOSTTY_BIN selects an actual Ghostty binary, not a wrapper script.
+TERM_CMD="${GHOSTTY_BIN:-ghostty}"
+TERM_EXE=$(command -v "$TERM_CMD") || exit 1
+TERM_EXE=$(readlink -f "$TERM_EXE") || exit 1
+# The window class to search for:
+TERM_CLASS="ghostty"
+
+find_terminal_window() {
+    local tool=$1 win pid
+    while IFS= read -r win; do
+        # The default command may wrap the real binary; match its window class.
+        if [[ -z "${GHOSTTY_BIN:-}" ]]; then
+            printf '%s\n' "$win"
+            return 0
+        fi
+        pid=$("$tool" getwindowpid "$win" 2>/dev/null) || continue
+        [[ "$pid" =~ ^[0-9]+$ ]] || continue
+        if [[ "$(readlink -f "/proc/$pid/exe")" == "$TERM_EXE" ]]; then
+            printf '%s\n' "$win"
+            return 0
+        fi
+    done < <("$tool" search --class "$TERM_CLASS" 2>/dev/null)
+    return 1
+}
+
+# ──── Wayland Backend ─────────────────────────────────────────────────────────
+
+toggle_wayland() {
+    # Requires: kdotool
+    # An explicit GHOSTTY_BIN excludes other running Ghostty versions.
+    local win
+    win=$(find_terminal_window kdotool)
+
+    if [[ -n "$win" ]]; then
+        # If it's focused, minimize; else, activate (which also restores + focuses)
+        if [[ "$(kdotool getactivewindow)" == "$win" ]]; then
+            kdotool windowminimize "$win"
+        else
+            kdotool windowactivate "$win"
+        fi
+    else
+        # Launch a new Ghostty
+        "$TERM_CMD" &
+    fi
+}
+
+# ──── X11 Backend ──────────────────────────────────────────────────────────────
+
+toggle_x11() {
+    # Requires: xdotool, xprop
+    # Include minimized windows so the existing instance can be restored.
+    local win_id minimized
+
+    win_id=$(find_terminal_window xdotool)
+
+    if [[ -n "$win_id" ]]; then
+        # Check if it's hidden (minimized)
+        minimized=$(xprop -id "$win_id" _NET_WM_STATE | grep -c HIDDEN)
+
+        if (( minimized > 0 )); then
+            xdotool windowactivate "$win_id"
+        else
+            xdotool windowminimize "$win_id"
+        fi
+    else
+        # Launch a new Ghostty
+        "$TERM_CMD" &
+    fi
+}
+
+# ──── Main Dispatch ────────────────────────────────────────────────────────────
+
+# Detect session type: Wayland vs X11
+# Fallback: if XDG_SESSION_TYPE is unset, assume X11
+case "${XDG_SESSION_TYPE:-x11}" in
+    wayland)    toggle_wayland   ;;
+    x11|*)      toggle_x11       ;;
+esac
+
+

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#
+# kde-save
+#   Copy the current KDE settings into this repo (kde/settings/).
+#   Which files are copied is listed in kde/settings.list.
+
+set -euo pipefail
+
+kde=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)
+dest="$kde/settings"
+mkdir -p "$dest"
+
+while IFS= read -r file; do
+    [[ -z "$file" || "$file" == \#* ]] && continue
+    if [[ -f "$HOME/.config/$file" ]]; then
+        # The home folder is written as $HOME, so the saved copy fits any user.
+        # Plasma's [ScreenMapping] group lists the names of the files on the
+        # Desktop; it is left out.
+        sed "s|$HOME|\$HOME|g" "$HOME/.config/$file" \
+            | awk '/^\[/ { skip = ($0 == "[ScreenMapping]") } !skip' > "$dest/$file"
+        echo "saved    $file"
+    else
+        echo "missing  $file"
+    fi
+done < "$kde/settings.list"
+
+echo
+git -C "$kde" status --short -- settings

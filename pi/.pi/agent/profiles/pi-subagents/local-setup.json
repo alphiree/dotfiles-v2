@@ -1,0 +1,32 @@
+{
+  "subagents": {
+    "defaultModel": "inherit",
+    "modelScope": {
+      "enforce": true,
+      "strict": true,
+      "agents": {
+        "planner": { "allow": ["llama-cpp-local/qwen3.6-35b-a3b-uncensored-heretic-q4-k-m-thinking"] },
+        "reviewer": { "allow": ["llama-cpp-local/gemma-4-26b-a4b-it-heretic-q4-k-m-1"] },
+        "scout": { "allow": ["llama-cpp-local/qwen3.5-9b-uncensored-hauhaucs-aggressive-q4-k-m"] },
+        "researcher": { "allow": ["llama-cpp-local/qwen3.5-9b-uncensored-hauhaucs-aggressive-q4-k-m"] },
+        "worker": { "allow": ["llama-cpp-local/qwen3.6-35b-a3b-uncensored-heretic-q4-k-m"] }
+      }
+    },
+    "agentOverrides": {
+      "planner": { "model": "llama-cpp-local/qwen3.6-35b-a3b-uncensored-heretic-q4-k-m-thinking", "thinking": "off" },
+      "reviewer": { "model": "llama-cpp-local/gemma-4-26b-a4b-it-heretic-q4-k-m-1", "thinking": "off" },
+      "scout": { "model": "llama-cpp-local/qwen3.5-9b-uncensored-hauhaucs-aggressive-q4-k-m", "thinking": "off" },
+      "researcher": { "model": "llama-cpp-local/qwen3.5-9b-uncensored-hauhaucs-aggressive-q4-k-m", "thinking": "off" },
+      "worker": { "model": "llama-cpp-local/qwen3.6-35b-a3b-uncensored-heretic-q4-k-m", "thinking": "off" },
+      "delegate": { "inheritGlobalContext": true },
+      "oracle": { "inheritGlobalContext": true, "thinking": false },
+      "evidence-auditor": { "disabled": true },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
+    }
+  }
+}

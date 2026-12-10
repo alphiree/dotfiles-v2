@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# kde-apply
+#   Copy the saved KDE settings (kde/settings/) into ~/.config and create the
+#   terminal toggle launcher. Run it while Plasma is NOT running: before the
+#   first login, or from a text console (Ctrl+Alt+F3).
+
+set -euo pipefail
+
+kde=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)
+src="$kde/settings"
+backup="$HOME/.local/state/dotfiles/kde-before/$(date +%Y%m%d-%H%M%S)"
+
+if pgrep -x plasmashell >/dev/null 2>&1; then
+    echo "Plasma is running and would overwrite these settings on logout." >&2
+    echo "Log out, press Ctrl+Alt+F3, log in there and run kde-apply again." >&2
+    exit 1
+fi
+
+mkdir -p "$HOME/.config"
+while IFS= read -r file; do
+    [[ -z "$file" || "$file" == \#* ]] && continue
+    [[ -f "$src/$file" ]] || continue
+    if [[ -f "$HOME/.config/$file" ]]; then
+        mkdir -p "$backup"
+        cp -- "$HOME/.config/$file" "$backup/$file"
+    fi
+    # Saved copies write the home folder as $HOME (see kde-save).
+    sed "s|\\\$HOME|$HOME|g" "$src/$file" > "$HOME/.config/$file"
+    echo "applied  $file"
+done < "$kde/settings.list"
+
+# Launcher for the terminal toggle. Desktop files need an absolute path, so it
+# is written here instead of being linked from the repo.
+mkdir -p "$HOME/.local/share/applications"
+cat > "$HOME/.local/share/applications/toggle-terminal.desktop" <<LAUNCHER
+[Desktop Entry]
+Type=Application
+Name=toggle-terminal
+Exec=env GHOSTTY_BIN=/usr/bin/ghostty $HOME/.local/bin/toggle-terminal
+StartupNotify=false
+LAUNCHER
+echo "created  toggle-terminal launcher"
+
+[[ -d "$backup" ]] && echo "Previous settings kept in $backup"
+echo "Done. Log in to Plasma."

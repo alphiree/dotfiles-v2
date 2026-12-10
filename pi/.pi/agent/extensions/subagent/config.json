@@ -1,0 +1,7 @@
+{
+  "globalConcurrencyLimit": 8,
+  "maxActiveAsyncRunsPerSession": 8,
+  "maxSubagentSpawnsPerSession": 64,
+  "maxSubagentSpawnsPerRun": 64,
+  "defaultSubagentContext": "fresh"
+}

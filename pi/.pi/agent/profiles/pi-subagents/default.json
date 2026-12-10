@@ -1,0 +1,17 @@
+{
+  "subagents": {
+    "defaultModel": "inherit",
+    "modelScope": { "enforce": false, "strict": false },
+    "agentOverrides": {
+      "delegate": { "inheritGlobalContext": true },
+      "oracle": { "inheritGlobalContext": true, "thinking": false },
+      "evidence-auditor": { "disabled": true },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
+    }
+  }
+}

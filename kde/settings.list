@@ -1,0 +1,17 @@
+# KDE settings files that kde-save and kde-apply copy, relative to ~/.config.
+# Add a line to track another file. Lines starting with # are skipped.
+kdeglobals
+kwinrc
+kglobalshortcutsrc
+kxkbrc
+kcminputrc
+plasma-org.kde.plasma.desktop-appletsrc
+plasmashellrc
+kscreenlockerrc
+powerdevilrc
+kwinrulesrc
+ksmserverrc
+plasmanotifyrc
+krunnerrc
+# Monitor layout: arrangement, resolution, scaling.
+kwinoutputconfig.json

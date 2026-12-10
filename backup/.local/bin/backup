@@ -1,0 +1,283 @@
+#!/usr/bin/env bash
+#
+# backup
+#   Encrypted, incremental backups of your data to the external drive (restic).
+#   Only changes since the last run are copied.
+#
+#   backup                  back up every default group
+#   backup zen projects     back up only these groups
+#   backup ssh              back up an optional group
+#   backup restore zen      put a group back where it was (same as: restore zen)
+#   backup restore all      put every default group back (same as: restore all)
+#   backup list             show the groups and the latest backup of each
+#   backup prune            delete old backups (keeps 7 daily, 4 weekly, 6 monthly)
+#   backup check            verify the backups on the drive are intact
+#   backup drives           list plugged-in USB drives that can be used
+#
+#   Another drive: add --drive <LABEL> first, e.g.  backup --drive MYDISK   restore --drive MYDISK zen
+#   Each drive keeps its own backups. The default drive is ARCHBACKUP.
+#
+#   Groups:   ~/.config/backup/groups.conf
+#   Skipped:  ~/.config/backup/exclude.conf
+#   Password: ~/.config/restic/password (created on the first run; keep a copy in Bitwarden)
+
+set -euo pipefail
+
+# ──── Configuration ────────────────────────────────────────────────────────────
+
+LABEL="${BACKUP_LABEL:-ARCHBACKUP}"                  # filesystem label of the backup drive
+REPO_DIR="${BACKUP_REPO_DIR:-restic}"                # folder on the drive
+BY_LABEL="${BACKUP_BY_LABEL_DIR:-/dev/disk/by-label}"
+CONF_DIR="${BACKUP_CONF_DIR:-$HOME/.config/backup}"
+PASSWORD_FILE="${RESTIC_PASSWORD_FILE:-$HOME/.config/restic/password}"
+DOTFILES="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../.." && pwd)"
+
+export RESTIC_PASSWORD_FILE="$PASSWORD_FILE"
+
+die()  { echo "backup: $*" >&2; exit 1; }
+note() { echo "==> $*"; }
+
+# ──── Groups ───────────────────────────────────────────────────────────────────
+
+declare -A GROUP_PATHS=()
+DEFAULT_GROUPS=()
+OPTIONAL_GROUPS=()
+
+load_groups() {
+    local line group path section=default
+    [[ -f "$CONF_DIR/groups.conf" ]] || die "missing $CONF_DIR/groups.conf"
+    while IFS= read -r line; do
+        line="${line%%#*}"
+        read -r group path <<< "$line" || true
+        [[ -z "$group" ]] && continue
+        if [[ "$group" == "[optional]" ]]; then section=optional; continue; fi
+        [[ -z "$path" ]] && continue
+        if [[ -z "${GROUP_PATHS[$group]+x}" ]]; then
+            if [[ $section == default ]]; then DEFAULT_GROUPS+=("$group"); else OPTIONAL_GROUPS+=("$group"); fi
+            GROUP_PATHS[$group]="$path"
+        else
+            GROUP_PATHS[$group]+=$'\n'"$path"
+        fi
+    done < "$CONF_DIR/groups.conf"
+}
+
+known_group() { [[ -n "${GROUP_PATHS[$1]+x}" ]]; }
+
+# ──── Drive and repository ─────────────────────────────────────────────────────
+
+REPO=""
+MOUNT=""
+
+find_drive() {
+    local dev="${BACKUP_DEVICE:-$BY_LABEL/$LABEL}" mount
+    [[ -e "$dev" ]] || return 1
+    dev="$(readlink -f "$dev")"
+    mount="$(findmnt -rno TARGET --source "$dev" | head -n1)"
+    if [[ -z "$mount" ]]; then
+        udisksctl mount -b "$dev" >/dev/null
+        mount="$(findmnt -rno TARGET --source "$dev" | head -n1)"
+    fi
+    [[ -n "$mount" && -d "$mount" ]] || return 1
+    MOUNT="$mount"
+    REPO="$mount/$REPO_DIR"
+}
+
+# The drive must be writable for backups (a restore only needs to read it).
+require_writable() {
+    local options
+    options="$(findmnt -rno OPTIONS --target "$MOUNT" | head -n1)"
+    [[ ",$options," != *",ro,"* && -w "$MOUNT" ]] && return 0
+    die "the drive is mounted read-only (or as root) at $MOUNT.
+        Unmount it and run backup again so it mounts writable:  sudo umount $MOUNT"
+}
+
+ensure_password() {
+    [[ -s "$PASSWORD_FILE" ]] && return 0
+    [[ -t 0 ]] || die "no password file at $PASSWORD_FILE (run 'backup' once in a terminal)"
+    local first second
+    echo "No backup password on this computer yet."
+    echo "  Restoring, or the drive already has backups: type the existing password (from Bitwarden)."
+    echo "  Very first backup: choose a new one and save it in Bitwarden. Without it nothing can be restored."
+    read -rsp "Password: " first; echo
+    read -rsp "Again:    " second; echo
+    [[ -n "$first" && "$first" == "$second" ]] || die "passwords did not match"
+    mkdir -p "$(dirname "$PASSWORD_FILE")"
+    ( umask 077; printf '%s\n' "$first" > "$PASSWORD_FILE" )
+    note "Saved to $PASSWORD_FILE"
+}
+
+open_repo() {
+    command -v restic >/dev/null 2>&1 || die "restic is not installed (sudo pacman -S restic)"
+    find_drive || die "backup drive '$LABEL' is not plugged in (see: backup drives)"
+    ensure_password
+    [[ "${1:-}" == create ]] && require_writable
+    if ! restic -r "$REPO" cat config >/dev/null 2>&1; then
+        [[ -f "$REPO/config" ]] && die "the backup password does not open the backups on this drive.
+        Fix it with:  rm $PASSWORD_FILE   then run the command again and type the right password"
+        [[ "${1:-}" == create ]] || die "no backups found on the drive ($REPO)"
+        note "First run: creating the backup repository at $REPO"
+        restic -r "$REPO" init
+    fi
+}
+
+zen_is_open() { command -v flatpak >/dev/null 2>&1 && flatpak ps 2>/dev/null | grep -q app.zen_browser.zen; }
+
+# ──── Backup ───────────────────────────────────────────────────────────────────
+
+backup_group() {
+    local group="$1" path
+    local -a found=() extra=()
+    while IFS= read -r path; do
+        [[ -e "$HOME/$path" || -L "$HOME/$path" ]] || continue
+        [[ -L "$HOME/$path" ]] && echo "    note: ~/$path is a link; only the link is saved, not what it points to"
+        found+=("$HOME/$path")
+    done <<< "${GROUP_PATHS[$group]}"
+
+    if ((${#found[@]} == 0)); then
+        echo "--  $group: nothing to back up"
+        return 0
+    fi
+    [[ "$group" == zen ]] && zen_is_open && echo "    note: Zen is open; close it for a fully consistent copy"
+    [[ -f "$CONF_DIR/exclude.conf" ]] && extra+=(--exclude-file "$CONF_DIR/exclude.conf")
+
+    note "$group"
+    restic -r "$REPO" backup --tag "$group" --exclude-caches "${extra[@]}" "${found[@]}"
+}
+
+update_package_log() {
+    command -v pacman >/dev/null 2>&1 || return 0
+    mkdir -p "$DOTFILES/packages"
+    pacman -Qqen > "$DOTFILES/packages/pacman.txt"
+    pacman -Qqem | grep -v -- '-debug$' > "$DOTFILES/packages/aur.txt" || true   # skip makepkg debug packages
+    if command -v flatpak >/dev/null 2>&1; then
+        flatpak list --app --columns=application > "$DOTFILES/packages/flatpak.txt" || true
+    fi
+}
+
+check_dotfiles() {
+    git -C "$DOTFILES" rev-parse --git-dir >/dev/null 2>&1 || return 0
+    local dirty unpushed
+    dirty="$(git -C "$DOTFILES" status --porcelain)"
+    unpushed="$(git -C "$DOTFILES" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)"
+    if [[ -n "$dirty" || "$unpushed" != 0 ]]; then
+        echo
+        echo "!!  dotfiles has changes that are not on GitHub yet ($DOTFILES):"
+        [[ -n "$dirty" ]] && echo "$dirty"
+        [[ "$unpushed" != 0 ]] && echo "    $unpushed commit(s) not pushed"
+        echo "    Commit and push so a reinstall gets them."
+    else
+        echo "ok  dotfiles is committed and pushed"
+    fi
+}
+
+cmd_backup() {
+    local -a groups=("$@")
+    local group
+    ((${#groups[@]})) || groups=("${DEFAULT_GROUPS[@]}")
+    for group in "${groups[@]}"; do
+        known_group "$group" || die "unknown group '$group' (see: backup list)"
+    done
+
+    open_repo create
+    for group in "${groups[@]}"; do
+        backup_group "$group"
+    done
+    update_package_log
+    check_dotfiles
+    echo
+    note "Backup finished: $REPO"
+}
+
+# ──── Restore ──────────────────────────────────────────────────────────────────
+
+cmd_restore() {
+    (($#)) || die "which group? (see: backup list)"
+    local group from="${RESTORE_FROM_HOME:-$HOME}"
+    local -a groups=("$@")
+    [[ "$1" == all ]] && groups=("${DEFAULT_GROUPS[@]}")
+    for group in "${groups[@]}"; do
+        known_group "$group" || die "unknown group '$group' (see: backup list)"
+        if [[ "$group" == zen ]] && zen_is_open; then die "close Zen before restoring it"; fi
+    done
+
+    open_repo
+    for group in "${groups[@]}"; do
+        note "restoring $group"
+        restic -r "$REPO" restore "latest:$from" --tag "$group" --target "$HOME" \
+            || echo "--  $group: nothing restored (no backup of this group yet?)"
+    done
+    [[ " ${groups[*]} " == *" ssh "* ]] && chmod -R go-rwx "$HOME/.ssh" 2>/dev/null || true
+    [[ " ${groups[*]} " == *" gpg "* ]] && chmod -R go-rwx "$HOME/.gnupg" 2>/dev/null || true
+    echo
+    note "Restore finished"
+}
+
+# ──── List and prune ───────────────────────────────────────────────────────────
+
+cmd_list() {
+    echo "Default groups:  ${DEFAULT_GROUPS[*]}"
+    echo "Optional groups: ${OPTIONAL_GROUPS[*]:-none}"
+    echo
+    if find_drive && [[ -s "$PASSWORD_FILE" ]] && restic -r "$REPO" cat config >/dev/null 2>&1; then
+        restic -r "$REPO" snapshots --compact --group-by tags --latest 1
+    else
+        echo "(plug in the backup drive to see the backups on it)"
+    fi
+}
+
+cmd_prune() {
+    open_repo
+    require_writable
+    restic -r "$REPO" forget --group-by tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+}
+
+cmd_check() {
+    open_repo
+    restic -r "$REPO" check && note "The backups on the drive are intact"
+}
+
+cmd_drives() {
+    local link dev disk found=0
+    printf '%-20s %-8s %-8s %s\n' LABEL SIZE TYPE BACKUPS
+    for link in "$BY_LABEL"/*; do
+        [[ -e "$link" ]] || continue
+        dev="$(readlink -f "$link")"
+        disk="$(lsblk -no PKNAME "$dev" | head -n1)"
+        [[ "$(lsblk -dno TRAN "/dev/$disk" 2>/dev/null)" == usb ]] || continue
+        local mount has=no
+        mount="$(findmnt -rno TARGET --source "$dev" | head -n1)"
+        [[ -n "$mount" && -f "$mount/$REPO_DIR/config" ]] && has=yes
+        [[ -z "$mount" ]] && has="not mounted"
+        printf '%-20s %-8s %-8s %s\n' "$(basename "$link")" "$(lsblk -dno SIZE "$dev")" "$(lsblk -dno FSTYPE "$dev")" "$has"
+        found=1
+    done
+    ((found)) || echo "(no USB drive with a label is plugged in)"
+    echo
+    echo "Default drive: $LABEL.   Use another one with:  backup --drive <LABEL>"
+}
+
+# ──── Main ─────────────────────────────────────────────────────────────────────
+
+usage() { sed -n '3,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,3\}//'; }
+
+load_groups
+
+IF_PRESENT=0
+while [[ "${1:-}" == --* ]]; do
+    case "$1" in
+        --drive)      LABEL="${2:?--drive needs the label of the drive (see: backup drives)}"; shift 2 ;;
+        --if-present) IF_PRESENT=1; shift ;;
+        --help)       usage; exit 0 ;;
+        *)            die "unknown option '$1'" ;;
+    esac
+done
+
+case "${1:-}" in
+    -h|help) usage ;;
+    restore) shift; cmd_restore "$@" ;;
+    list)    cmd_list ;;
+    prune)   cmd_prune ;;
+    check)   cmd_check ;;
+    drives)  cmd_drives ;;
+    *)       if ((IF_PRESENT)); then find_drive || exit 0; fi; cmd_backup "$@" ;;
+esac

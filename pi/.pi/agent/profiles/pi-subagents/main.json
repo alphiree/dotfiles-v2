@@ -1,0 +1,32 @@
+{
+  "subagents": {
+    "defaultModel": "inherit",
+    "modelScope": {
+      "enforce": true,
+      "strict": true,
+      "agents": {
+        "planner": { "allow": ["openai-codex/gpt-6-astra"] },
+        "reviewer": { "allow": ["deepseek/deepseek-v4-pro"] },
+        "scout": { "allow": ["deepseek/deepseek-flash"] },
+        "researcher": { "allow": ["openai-codex/gpt-5.6-luna"] },
+        "worker": { "allow": ["openai-codex/gpt-5.6-luna"] }
+      }
+    },
+    "agentOverrides": {
+      "planner": { "model": "openai-codex/gpt-6-astra", "thinking": "high" },
+      "reviewer": { "model": "deepseek/deepseek-v4-pro", "thinking": "max" },
+      "scout": { "model": "deepseek/deepseek-flash", "thinking": "high" },
+      "researcher": { "model": "openai-codex/gpt-5.6-luna", "thinking": "medium" },
+      "worker": { "model": "openai-codex/gpt-5.6-luna", "thinking": "xhigh" },
+      "delegate": { "inheritGlobalContext": true },
+      "oracle": { "inheritGlobalContext": true, "thinking": false },
+      "evidence-auditor": { "disabled": true },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "subagents": {
+    "defaultModel": "openai-codex/gpt-6.1-sol",
+    "modelScope": {
+      "enforce": true,
+      "strict": true,
+      "allow": ["openai-codex/gpt-6-astra", "openai-codex/gpt-6-luna", "openai-codex/gpt-6.1-sol", "openai-codex/gpt-6.1-terra"],
+      "agents": {
+        "planner": { "allow": ["openai-codex/gpt-6-astra"] },
+        "reviewer": { "allow": ["openai-codex/gpt-6.1-sol"] },
+        "scout": { "allow": ["openai-codex/gpt-6-luna"] },
+        "researcher": { "allow": ["openai-codex/gpt-6.1-terra"] },
+        "worker": { "allow": ["openai-codex/gpt-6.1-terra", "openai-codex/gpt-6.1-sol"] },
+        "git-helper": { "allow": ["openai-codex/gpt-6.1-terra"] },
+        "delegate": { "allow": ["openai-codex/gpt-6.1-terra"] },
+        "oracle": { "allow": ["openai-codex/gpt-6.1-sol"] }
+      }
+    },
+    "agentOverrides": {
+      "planner": { "model": "openai-codex/gpt-6-astra", "thinking": "xhigh" },
+      "reviewer": { "model": "openai-codex/gpt-6.1-sol", "thinking": "high" },
+      "scout": { "model": "openai-codex/gpt-6-luna", "thinking": "medium" },
+      "researcher": { "model": "openai-codex/gpt-6.1-terra", "thinking": "medium" },
+      "worker": { "model": "openai-codex/gpt-6.1-terra", "thinking": "medium" },
+      "git-helper": { "model": "openai-codex/gpt-6.1-terra", "thinking": "low" },
+      "delegate": { "inheritGlobalContext": true, "model": "openai-codex/gpt-6.1-terra", "thinking": "medium" },
+      "oracle": { "inheritGlobalContext": true, "model": "openai-codex/gpt-6.1-sol", "thinking": "high" },
+      "evidence-auditor": { "disabled": true },
+      "claude-code": { "disabled": true },
+      "claude-code-writer": { "disabled": true },
+      "codex-exec": { "disabled": true },
+      "codex-exec-writer": { "disabled": true },
+      "cursor-agent": { "disabled": true },
+      "cursor-agent-writer": { "disabled": true }
+    }
+  }
+}
