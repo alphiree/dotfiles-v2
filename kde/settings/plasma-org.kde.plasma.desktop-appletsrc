@@ -8,7 +8,7 @@ RightButton;NoModifier=org.kde.contextmenu
 ItemGeometries-1440x900=
 ItemGeometries-2048x1152=
 ItemGeometriesHorizontal=
-activityId=77419daf-1001-40d1-a373-77956b0a67b2
+activityId=237e5b29-5ce4-490b-acb8-aaae1e718171
 formfactor=0
 immutability=1
 lastScreen=0
@@ -30,7 +30,7 @@ ItemGeometries-1440x900=
 ItemGeometries-2048x1152=
 ItemGeometries-819x614=
 ItemGeometriesHorizontal=
-activityId=77419daf-1001-40d1-a373-77956b0a67b2
+activityId=237e5b29-5ce4-490b-acb8-aaae1e718171
 formfactor=0
 immutability=1
 lastScreen=1
@@ -50,7 +50,7 @@ SlidePaths=/usr/share/wallpapers/
 [Containments][127]
 ItemGeometries-2048x1152=
 ItemGeometriesHorizontal=
-activityId=77419daf-1001-40d1-a373-77956b0a67b2
+activityId=237e5b29-5ce4-490b-acb8-aaae1e718171
 formfactor=0
 immutability=1
 lastScreen=2
@@ -296,6 +296,10 @@ plugin=org.kde.plasma.pager
 [Containments][4][Applets][7]
 immutability=1
 plugin=org.kde.plasma.icontasks
+
+[Containments][4][Applets][7][Configuration][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
 
 [Containments][4][Applets][7][Configuration][General]
 launchers=applications:systemsettings.desktop,preferred://filemanager,file:///var/lib/flatpak/exports/share/applications/app.zen_browser.zen.desktop
@@ -593,4 +597,3 @@ shownItems=
 
 [Containments][72][General]
 AppletOrder=73;74;75;76;120;77;108;109
-

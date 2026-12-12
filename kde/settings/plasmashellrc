@@ -4,11 +4,17 @@ panelLengthMode=1
 panelVisibility=1
 shell=org.kde.plasma.desktop
 
+[PlasmaViews][Panel 34][Defaults]
+thickness=45
+
 [PlasmaViews][Panel 4]
 floating=1
 panelLengthMode=1
 panelVisibility=1
 shell=org.kde.plasma.desktop
+
+[PlasmaViews][Panel 4][Defaults]
+thickness=45
 
 [PlasmaViews][Panel 72]
 alignment=132
@@ -21,6 +27,7 @@ shell=org.kde.plasma.desktop
 maxLength=1387
 minLength=-446
 offset=-259
+thickness=45
 
 [PlasmaViews][Panel 72][Horizontal2048]
 maxLength=1387

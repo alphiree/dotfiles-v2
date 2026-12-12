@@ -5,6 +5,8 @@ kwinrc
 kglobalshortcutsrc
 kxkbrc
 kcminputrc
+# The desktops in the next file (wallpaper, layout) belong to the activity ID kept here.
+kactivitymanagerdrc
 plasma-org.kde.plasma.desktop-appletsrc
 plasmashellrc
 kscreenlockerrc
