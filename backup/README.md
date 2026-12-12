@@ -16,5 +16,6 @@ backup --drive MYDISK    ## use another drive than the default one (also works w
 
 - Groups are listed in `~/.config/backup/groups.conf`, skipped paths in `exclude.conf`.
 - The first run asks for a password and creates the repository on the drive. Without that password nothing can be restored.
-- Every run also writes the installed package lists to `packages/`.
+- In a terminal, `backup` first shows what changed in each group, skips the unchanged ones and asks before it saves.
+- Every run also writes the installed package lists to `packages/` and reports dotfiles changes that are not on GitHub yet.
 - `restore` overwrites existing files with the backed-up version.

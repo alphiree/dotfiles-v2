@@ -8,7 +8,7 @@ export GPG_TTY="$(tty)"
 HISTSIZE=10000
 SAVEHIST=100000
 HISTFILE="$HOME/.zsh_history"
-setopt appendhistory
+setopt inc_append_history    # save each command as it is run, not when the shell closes
 
 ## Simple default-like prompt (used before starship loads)
 PS1='%n@%m %~ %# '
