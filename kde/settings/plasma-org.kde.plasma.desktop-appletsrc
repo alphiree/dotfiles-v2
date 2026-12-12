@@ -4,7 +4,8 @@ RightButton;NoModifier=org.kde.contextmenu
 [ActionPlugins][1]
 RightButton;NoModifier=org.kde.contextmenu
 
-[Containments][122]
+[Containments][125]
+ItemGeometries-1440x900=
 ItemGeometries-2048x1152=
 ItemGeometriesHorizontal=
 activityId=77419daf-1001-40d1-a373-77956b0a67b2
@@ -12,33 +13,41 @@ formfactor=0
 immutability=1
 lastScreen=0
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
-[Containments][122][ConfigDialog]
+[Containments][125][ConfigDialog]
 DialogHeight=630
 DialogWidth=810
 
-[Containments][122][Wallpaper][org.kde.image][General]
+[Containments][125][Wallpaper][org.kde.image][General]
 FillMode=2
 Image=file://$HOME/Pictures/wallpapers/per-monitor/wallhaven-5g22q5_7680x4320/wallhaven-5g22q5_7680x4320_DP-6.jpg
+SlidePaths=/usr/share/wallpapers/
 
-[Containments][123]
+[Containments][126]
 ItemGeometries-1440x900=
+ItemGeometries-2048x1152=
+ItemGeometries-819x614=
 ItemGeometriesHorizontal=
 activityId=77419daf-1001-40d1-a373-77956b0a67b2
 formfactor=0
 immutability=1
 lastScreen=1
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
-[Containments][123][Wallpaper][org.kde.image][General]
+[Containments][126][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
+
+[Containments][126][Wallpaper][org.kde.image][General]
 FillMode=2
 Image=file://$HOME/Pictures/wallpapers/per-monitor/wallhaven-5g22q5_7680x4320/wallhaven-5g22q5_7680x4320_eDP-1.jpg
+SlidePaths=/usr/share/wallpapers/
 
-[Containments][124]
+[Containments][127]
 ItemGeometries-2048x1152=
 ItemGeometriesHorizontal=
 activityId=77419daf-1001-40d1-a373-77956b0a67b2
@@ -46,12 +55,17 @@ formfactor=0
 immutability=1
 lastScreen=2
 location=0
-plugin=org.kde.plasma.folder
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
-[Containments][124][Wallpaper][org.kde.image][General]
+[Containments][127][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
+
+[Containments][127][Wallpaper][org.kde.image][General]
 FillMode=2
 Image=file://$HOME/Pictures/wallpapers/per-monitor/wallhaven-5g22q5_7680x4320/wallhaven-5g22q5_7680x4320_HDMI-A-1.jpg
+SlidePaths=/usr/share/wallpapers/
 
 [Containments][34]
 activityId=
