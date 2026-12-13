@@ -23,6 +23,12 @@ function M.setup()
 			},
 		},
 		pickers = {
+			live_grep = {
+				additional_args = { "--hidden", "--glob", "!.git" },
+			},
+			grep_string = {
+				additional_args = { "--hidden", "--glob", "!.git" },
+			},
 			find_files = {
 				file_ignore_patterns = {
 					".git/.*",

@@ -106,7 +106,8 @@ function M.setup()
 		keymaps_help = { border = "rounded" },
 	})
 
-	if vim.fn.argc() == 0 then
+	-- :restart restores Oil buffers from the session.
+	if vim.fn.argc() == 0 and vim.v.startreason ~= "restart" then
 		vim.cmd("Oil")
 	end
 end
