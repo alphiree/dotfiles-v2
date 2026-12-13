@@ -1,3 +1,4 @@
 herdr-bin
 kdotool-bin
+timeshift-autosnap
 yay
