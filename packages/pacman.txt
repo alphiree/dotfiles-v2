@@ -14,6 +14,7 @@ fzf
 ggml-cuda
 ghostty
 git
+github-cli
 grub
 jq
 kde-gtk-config
@@ -48,6 +49,7 @@ power-profiles-daemon
 powerdevil
 python-huggingface-hub
 restic
+socat
 spectacle
 starship
 steam
@@ -62,6 +64,8 @@ ttf-jetbrains-mono-nerd
 unzip
 uv
 vim
+vlc
+vlc-plugin-ffmpeg
 vulkan-radeon
 wireplumber
 wl-clipboard
