@@ -7,7 +7,15 @@ if [[ ${XDG_SESSION_TYPE:-} != wayland ]]; then
     exit 1
 fi
 
-for command in kscreen-doctor systemd-inhibit; do
+commands=(systemd-inhibit)
+if (($# == 0)); then
+    commands+=(kscreen-doctor)
+elif (($# != 1)) || [[ $1 != select && $1 != s ]]; then
+    printf 'Usage: bl [select|s]\n' >&2
+    exit 2
+fi
+
+for command in "${commands[@]}"; do
     if ! command -v "$command" >/dev/null 2>&1; then
         printf 'Required command not found: %s\n' "$command" >&2
         exit 1
@@ -19,9 +27,13 @@ if [[ ! -t 0 ]]; then
     exit 1
 fi
 
-exec systemd-inhibit --what=sleep:idle --mode=block \
-    --who=blackscreen --why='Keep processes running with the display off' \
-    bash -c '
+inhibit=(systemd-inhibit --what=sleep:idle --mode=block
+    --who=blackscreen --why='Keep processes running while displays are black')
+if (($#)); then
+    exec "${inhibit[@]}" /usr/bin/python3 "$(dirname "$(readlink -f "$0")")/bl-select.py"
+fi
+
+exec "${inhibit[@]}" bash -c '
         trap "kscreen-doctor --dpms on >/dev/null 2>&1" EXIT
         trap "exit 130" INT
         trap "exit 143" TERM
